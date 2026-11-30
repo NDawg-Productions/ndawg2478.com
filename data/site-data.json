@@ -68,6 +68,11 @@
   ],
   "music": [
     {
+      "title": "DB Gobble Gobble Remix",
+      "file": "assets/audio/db-gobble-gobble-remix.mp3",
+      "duration": "0:30"
+    },
+    {
       "title": "Santa Puff's Naughty List (Merry Christmas, DB)",
       "file": "assets/audio/santa-puffs-naughty-list.mp3",
       "duration": "2:40"
