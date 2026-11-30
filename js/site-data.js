@@ -37,6 +37,22 @@ function safeAsset(path) {
   return '';
 }
 
+function musicTracks(data) {
+  return (Array.isArray(data.music) ? data.music : []).map((track) => {
+    if (!track) return null;
+    const title = String(track.title || '').trim();
+    const file = safeAsset(track.file);
+    if (!title || !/^assets\/.+\.mp3$/i.test(file)) return null;
+    const name = file.split('/').pop();
+    return {
+      title: title,
+      file: file,
+      name: name,
+      duration: String(track.duration || '').trim()
+    };
+  }).filter(Boolean);
+}
+
 function iconMarkup(icon) {
   const value = String(icon || '').trim();
   if (!value) return '';
@@ -104,6 +120,7 @@ function renderHeader(data) {
     </button>
     <nav id="site-nav" class="nav-links" aria-label="Primary">
       <a href="portfolio.html"${page === 'services' ? ' aria-current="page"' : ''}>Professional Services</a>
+      <a href="music.html"${page === 'music' ? ' aria-current="page"' : ''}>Music</a>
       <a href="${platformsHref}">Platforms</a>
       <a href="${contactHref()}">Work with me</a>
     </nav>
@@ -268,6 +285,45 @@ function renderLatest(data, latest) {
       ${links.trim() ? `<div class="follow-row">${links}</div>` : ''}
     </div>
   `;
+}
+
+function renderMusic(data) {
+  const el = document.querySelector('[data-role="music"]');
+  if (!el) return;
+  const tracks = musicTracks(data);
+  if (!tracks.length) {
+    el.innerHTML = '<p class="lede">No tracks yet.</p>';
+    return;
+  }
+  el.innerHTML = `
+    <ol class="track-list">
+      ${tracks.map((track, index) => `
+        <li class="track">
+          <div class="track-heading">
+            <span class="track-index">${String(index + 1).padStart(2, '0')}</span>
+            <h2>${escapeHtml(track.title)}</h2>
+            ${track.duration ? `<p class="track-duration">${escapeHtml(track.duration)}</p>` : ''}
+          </div>
+          <div class="track-controls">
+            <audio controls preload="none" src="${escapeHtml(track.file)}" aria-label="${escapeHtml('Play ' + track.title)}"></audio>
+            <a class="btn btn-primary track-download" href="${escapeHtml(track.file)}" download="${escapeHtml(track.name)}">Download ${window.svgIcon ? window.svgIcon('download') : ''}</a>
+          </div>
+        </li>
+      `).join('')}
+    </ol>
+  `;
+  bindMusicPlayers(el);
+}
+
+function bindMusicPlayers(root) {
+  const players = [...root.querySelectorAll('audio')];
+  players.forEach((player) => {
+    player.addEventListener('play', () => {
+      players.forEach((other) => {
+        if (other !== player && !other.paused) other.pause();
+      });
+    });
+  });
 }
 
 function renderHomeContact(data) {
@@ -536,11 +592,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const data = await loadSiteData();
     const latest = await pendingLatest;
     renderHeader(data);
-    if (document.body.dataset.page === 'home') {
+    const page = document.body.dataset.page;
+    if (page === 'home') {
       renderCreator(data);
       renderLatest(data, latest);
       renderPlatforms(data);
       renderHomeContact(data);
+    } else if (page === 'music') {
+      renderMusic(data);
     } else {
       renderHero(data);
       renderServices(data);
